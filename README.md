@@ -93,6 +93,20 @@ Disables any existing Spotify autostart `.desktop` files so the built-in "start 
 bash disable-spotify-autostart.sh
 ```
 
+
+### check-hdds.sh
+Runs SMART health checks on every spinning hard drive (skips SSDs). Useful when you hear strange noises.
+
+**Usage:**
+```bash
+bash check-hdds.sh              # quick health summary
+bash check-hdds.sh --full       # start short SMART self-test
+bash check-hdds.sh --long       # start long SMART self-test (hours)
+bash check-hdds.sh --badblocks  # non-destructive surface scan (very slow)
+```
+
+Requires `smartmontools` (`sudo apt install smartmontools`).
+
 ---
 
 More scripts coming soon for various Linux Mint setups.
