@@ -47,8 +47,17 @@ Installs **Grok Bot** (the desktop Electron app) on Linux Mint / Ubuntu via the 
 bash install-grok-bot.sh
 ```
 
+### setup-grok-bot-autostart.sh
+Makes Grok Bot start automatically on login.
+
+**Usage:**
+```bash
+bash setup-grok-bot-autostart.sh
+bash setup-grok-bot-autostart.sh --remove   # undo
+```
+
 ### install-proton-drive.sh
-Installs the unofficial community Proton Drive Linux client (narrrl/proton-drive-linux) and lets you choose the mount folder.
+Installs the unofficial community Proton Drive Linux client (narrrl/proton-drive-linux) and lets you choose the mount folder. On older Ubuntu/Mint (pre-24.04) it uses the home-directory tarball installer.
 
 **Usage:**
 ```bash
@@ -56,7 +65,7 @@ bash install-proton-drive.sh
 ```
 
 ### pull-all-repos.sh + setup-git-pull-all.sh
-Finds all Git repos under `$HOME` (or given paths) and pulls them safely (`--ff-only`, skips dirty trees).
+Finds all Git repos under `$HOME` (or given paths) and pulls them safely (`--ff-only`, skips dirty trees and parents that contain other repos).
 `setup-git-pull-all.sh` installs the script into `~/bin` and enables a user systemd service that runs it on login.
 
 **Usage:**
@@ -66,6 +75,23 @@ bash setup-git-pull-all.sh      # install + enable service
 ```
 
 Log is written to `~/.local/state/pull-all-repos.log`.
+
+### setup-disable-dpms.sh
+Disables screen power management so TigerVNC keeps accepting mouse clicks when the physical TV/monitor is off.
+
+**Usage:**
+```bash
+bash setup-disable-dpms.sh
+bash setup-disable-dpms.sh --remove
+```
+
+### disable-spotify-autostart.sh
+Disables any existing Spotify autostart `.desktop` files so the built-in "start minimized" setting can take effect.
+
+**Usage:**
+```bash
+bash disable-spotify-autostart.sh
+```
 
 ---
 
