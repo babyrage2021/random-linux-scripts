@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 #
 # check-hdds.sh
-# Run SMART health checks on every spinning hard drive (skips SSDs).
+# Run SMART health checks on every spinning hard drive (skips SSDs)
+# and report any that are failing or showing warning signs.
 #
 # Usage:
-#   bash check-hdds.sh              # quick health summary
-#   bash check-hdds.sh --full       # longer SMART self-test (short)
-#   bash check-hdds.sh --long       # longest SMART self-test
-#   bash check-hdds.sh --badblocks  # non-destructive surface scan (slow)
+#   bash check-hdds.sh              # quick health summary + failure report
+#   bash check-hdds.sh --full       # also start short SMART self-test
+#   bash check-hdds.sh --long       # also start long SMART self-test
+#   bash check-hdds.sh --badblocks  # also offer non-destructive surface scan
 
 set -euo pipefail
 
@@ -22,10 +23,10 @@ for arg in "$@"; do
     --badblocks) BADBLOCKS=true ;;
     -h|--help)
       echo "Usage: $0 [--full|--long|--badblocks]"
-      echo "  (default)     Quick SMART health status"
-      echo "  --full        Run short SMART self-test"
-      echo "  --long        Run long SMART self-test (can take hours)"
-      echo "  --badblocks   Non-destructive badblocks scan (very slow)"
+      echo "  (default)     Quick SMART health status + failure report"
+      echo "  --full        Also run short SMART self-test"
+      echo "  --long        Also run long SMART self-test (can take hours)"
+      echo "  --badblocks   Also offer non-destructive badblocks scan (very slow)"
       exit 0
       ;;
   esac
@@ -56,19 +57,62 @@ for d in "${HDDS[@]}"; do
 done
 echo
 
+# Arrays to collect report
+declare -a FAILING=()
+declare -a WARNINGS=()
+declare -a OK=()
+
 for d in "${HDDS[@]}"; do
   dev="/dev/$d"
   echo "========================================"
   echo "Checking $dev"
   echo "========================================"
 
-  # Quick health
-  echo "--- SMART health ---"
-  sudo smartctl -H "$dev" || true
+  model=$(lsblk -d -o MODEL -n "$dev" 2>/dev/null || echo "unknown")
+  size=$(lsblk -d -o SIZE -n "$dev" 2>/dev/null || echo "?")
 
+  # SMART overall health
+  health_out=$(sudo smartctl -H "$dev" 2>&1 || true)
+  echo "--- SMART health ---"
+  echo "$health_out"
+
+  # Extract key attributes
+  attr_out=$(sudo smartctl -A "$dev" 2>&1 || true)
   echo
   echo "--- Key SMART attributes ---"
-  sudo smartctl -A "$dev" | grep -E 'Reallocated_Sector|Current_Pending|Offline_Uncorrectable|UDMA_CRC|Power_On_Hours|Temperature|Airflow' || true
+  echo "$attr_out" | grep -E 'Reallocated_Sector|Current_Pending|Offline_Uncorrectable|UDMA_CRC|Power_On_Hours|Temperature|Airflow' || echo "(none of the key attributes found)"
+
+  # Decide status
+  status="ok"
+  reasons=()
+
+  if echo "$health_out" | grep -qiE 'FAILED|FAILING'; then
+    status="fail"
+    reasons+=("SMART overall-health: FAILED")
+  fi
+
+  # Parse critical attributes (raw value is usually the last field)
+  reallocated=$(echo "$attr_out" | awk '/Reallocated_Sector_Ct/ {print $NF}' | head -1)
+  pending=$(echo "$attr_out" | awk '/Current_Pending_Sector/ {print $NF}' | head -1)
+  offline=$(echo "$attr_out" | awk '/Offline_Uncorrectable/ {print $NF}' | head -1)
+  crc=$(echo "$attr_out" | awk '/UDMA_CRC_Error_Count/ {print $NF}' | head -1)
+
+  [[ -n "$reallocated" && "$reallocated" != "0" && "$reallocated" != "-" ]] && { status="fail"; reasons+=("Reallocated_Sector_Ct=$reallocated"); }
+  [[ -n "$pending" && "$pending" != "0" && "$pending" != "-" ]] && { status="fail"; reasons+=("Current_Pending_Sector=$pending"); }
+  [[ -n "$offline" && "$offline" != "0" && "$offline" != "-" ]] && { status="fail"; reasons+=("Offline_Uncorrectable=$offline"); }
+  [[ -n "$crc" && "$crc" != "0" && "$crc" != "-" && "$crc" -gt 10 ]] && { status="warn"; reasons+=("UDMA_CRC_Error_Count=$crc (possible cable)"); }
+
+  case "$status" in
+    fail)
+      FAILING+=("$dev ($size) $model — ${reasons[*]}")
+      ;;
+    warn)
+      WARNINGS+=("$dev ($size) $model — ${reasons[*]}")
+      ;;
+    *)
+      OK+=("$dev ($size) $model")
+      ;;
+  esac
 
   if $FULL; then
     echo
@@ -101,8 +145,40 @@ for d in "${HDDS[@]}"; do
   echo
 done
 
-echo "=== Done ==="
+echo "========================================"
+echo "          FAILURE REPORT"
+echo "========================================"
 echo
-echo "Tip: If you hear clicking or the drive is failing, look for non-zero"
-echo "Reallocated_Sector_Ct, Current_Pending_Sector, or Offline_Uncorrectable."
-echo "Back up important data before the drive dies."
+
+if [[ ${#FAILING[@]} -gt 0 ]]; then
+  echo "FAILING DRIVES (${#FAILING[@]}):"
+  for line in "${FAILING[@]}"; do
+    echo "  !! $line"
+  done
+  echo
+  echo "  → Back up important data immediately. These drives are at risk of failure."
+  echo
+else
+  echo "No failing drives detected."
+  echo
+fi
+
+if [[ ${#WARNINGS[@]} -gt 0 ]]; then
+  echo "WARNING DRIVES (${#WARNINGS[@]}):"
+  for line in "${WARNINGS[@]}"; do
+    echo "  !  $line"
+  done
+  echo
+fi
+
+if [[ ${#OK[@]} -gt 0 ]]; then
+  echo "OK DRIVES (${#OK[@]}):"
+  for line in "${OK[@]}"; do
+    echo "  OK $line"
+  done
+  echo
+fi
+
+echo "Tip: Non-zero Reallocated_Sector_Ct, Current_Pending_Sector, or"
+echo "Offline_Uncorrectable means the drive is developing bad sectors."
+echo "Back up before it dies completely."
