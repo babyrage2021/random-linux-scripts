@@ -82,6 +82,27 @@ for d in "${HDDS[@]}"; do
   echo "--- Key SMART attributes ---"
   echo "$attr_out" | grep -E 'Reallocated_Sector|Current_Pending|Offline_Uncorrectable|UDMA_CRC|Power_On_Hours|Temperature|Airflow' || echo "(none of the key attributes found)"
 
+  # Current power-on hours (for "past month" window)
+  current_hours=$(echo "$attr_out" | awk '/Power_On_Hours/ {print $NF}' | head -1)
+  current_hours=${current_hours:-0}
+  month_ago=$((current_hours - 720))   # ~30 days
+  [[ $month_ago -lt 0 ]] && month_ago=0
+
+  # Recent self-test log
+  selftest_out=$(sudo smartctl -l selftest "$dev" 2>&1 || true)
+  echo
+  echo "--- Recent SMART self-tests (past ~30 days) ---"
+  recent_tests=$(echo "$selftest_out" | awk -v cutoff="$month_ago" '
+    /^#/ {
+      # columns: #, desc, status..., remaining, lifetime, lba
+      # Lifetime hours is usually the second-to-last or we grab numeric fields
+      hours=$0
+      gsub(/.*[[:space:]]/, "", hours)  # crude; better parse below
+    }
+  ')
+  # More reliable parse: lines starting with # and a number
+  echo "$selftest_out" | grep -E '^#[[:space:]]*[0-9]' || echo "(no self-test log entries)"
+
   # Decide status
   status="ok"
   reasons=()
@@ -101,6 +122,25 @@ for d in "${HDDS[@]}"; do
   [[ -n "$pending" && "$pending" != "0" && "$pending" != "-" ]] && { status="fail"; reasons+=("Current_Pending_Sector=$pending"); }
   [[ -n "$offline" && "$offline" != "0" && "$offline" != "-" ]] && { status="fail"; reasons+=("Offline_Uncorrectable=$offline"); }
   [[ -n "$crc" && "$crc" != "0" && "$crc" != "-" && "$crc" -gt 10 ]] && { status="warn"; reasons+=("UDMA_CRC_Error_Count=$crc (possible cable)"); }
+
+  # Check recent self-tests (past month)
+  while IFS= read -r line; do
+    [[ "$line" =~ ^#[[:space:]]*[0-9] ]] || continue
+    # Extract lifetime hours (usually 5th-from-end or so). Grab all numbers and take a likely one.
+    hours=$(echo "$line" | awk '{for(i=1;i<=NF;i++) if($i ~ /^[0-9]+$/) last=$i} END{print last}')
+    status_text=$(echo "$line" | sed -E 's/^#[[:space:]]*[0-9]+[[:space:]]+[^[:space:]]+[[:space:]]+//; s/[[:space:]]+[0-9]+%.*//')
+    if [[ -n "$hours" && "$hours" -ge "$month_ago" ]]; then
+      if ! echo "$status_text" | grep -qiE 'Completed without error|Completed successfully'; then
+        if echo "$status_text" | grep -qiE 'progress|Interrupted'; then
+          status="warn"
+          reasons+=("Self-test in progress or interrupted (${hours}h)")
+        else
+          status="fail"
+          reasons+=("Self-test failed: $status_text (${hours}h)")
+        fi
+      fi
+    fi
+  done <<< "$(echo "$selftest_out" | grep -E '^#[[:space:]]*[0-9]')"
 
   case "$status" in
     fail)
