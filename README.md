@@ -107,6 +107,17 @@ bash check-hdds.sh --badblocks  # non-destructive surface scan (very slow)
 
 Requires `smartmontools` (`sudo apt install smartmontools`).
 
+### takeout-mover.sh
+Watches a download folder and moves each finished Google Takeout zip to another drive as soon as it completes, so big exports don't fill up a small main drive. It waits for browser partial files (`.part`, `.crdownload`) to clear and stops by itself after 30 idle minutes.
+
+**Usage:**
+```bash
+nohup bash takeout-mover.sh "/mnt/bigdrive/takeout-zips" >/dev/null 2>&1 &
+bash takeout-mover.sh <dest> [source, default ~/Downloads] [pattern, default "takeout-*.zip"]
+```
+
+Log is written to `~/.takeout-mover.log`.
+
 ---
 
 More scripts coming soon for various Linux Mint setups.
