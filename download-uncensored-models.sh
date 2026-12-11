@@ -4,7 +4,7 @@
 # Download GGUF (and some full-weight) uncensored models from the lists
 # (0x0SojalSec + MiaAI_lab) plus related 8 GB-friendly ones.
 #
-# Destination: /mnt/cfb6cbe3-9833-4d8e-81c6-0cee69576cac/models
+# Destination: /mnt/cfb6cbe3-9833-4d8e-81c6-0cee69576cac
 #
 # Usage:
 #   bash download-uncensored-models.sh
@@ -17,7 +17,7 @@
 
 set -euo pipefail
 
-MODELS_DIR="/mnt/cfb6cbe3-9833-4d8e-81c6-0cee69576cac/models"
+MODELS_DIR="/mnt/cfb6cbe3-9833-4d8e-81c6-0cee69576cac"
 LIST_ONLY=false
 ONLY_MODEL=""
 FORCE=false
