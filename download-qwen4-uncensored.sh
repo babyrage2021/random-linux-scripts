@@ -17,8 +17,7 @@ echo "Downloading ${QUANT} to ${DEST_DIR} ..."
 hf download "$MODEL_REPO" \
   --include "*${QUANT}*" \
   --include "mmproj-*" \
-  --local-dir . \
-  --local-dir-use-symlinks False
+  --local-dir .
 
 echo "Download complete:"
 ls -lh "$DEST_DIR"/*"${QUANT}"* "$DEST_DIR"/mmproj-* 2>/dev/null || true
