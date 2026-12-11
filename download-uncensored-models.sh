@@ -19,6 +19,7 @@ set -euo pipefail
 MODELS_DIR="/mnt/cfb6cbe3-9833-4d8e-81c6-0cee69576cac/models"
 LIST_ONLY=false
 ONLY_MODEL=""
+FORCE=false
 
 # name -> "repo|include-pattern|fits_8gb"
 # fits_8gb = yes means it can run on the RX 5700 XT (8 GB VRAM)
@@ -35,18 +36,20 @@ declare -A MODELS=(
   ["Qwen3.8-27B-abliterated-Q4"]="douyamv/Qwen3.8-27B-abliterated-GGUF|qwen3.8-27b-abliterated-q4_k_m.gguf|no"
 )
 
-for arg in "$@"; do
-  case "$arg" in
+while [[ $# -gt 0 ]]; do
+  case "$1" in
     --list) LIST_ONLY=true ;;
+    --force) FORCE=true ;;
     --model)
       shift
       ONLY_MODEL="${1:-}"
       ;;
     -h|--help)
-      echo "Usage: $0 [--list] [--model NAME]"
+      echo "Usage: $0 [--list] [--force] [--model NAME]"
       exit 0
       ;;
   esac
+  shift
 done
 
 if ! command -v huggingface-cli >/dev/null 2>&1 && ! command -v hf >/dev/null 2>&1; then
@@ -104,12 +107,17 @@ download_one() {
 
   mkdir -p "$dest"
 
+  # Skip if the expected .gguf already exists (unless --force)
+  if [[ -f "$dest/$pattern" ]] && ! $FORCE; then
+    echo "Already present, skipping. Use --force to re-download."
+    echo
+    return 0
+  fi
+
   set +e
   $HF_CMD download "$repo" \
       --include "$pattern" \
-      --local-dir "$dest" \
-      --resume-download \
-      --local-dir-use-symlinks False
+      --local-dir "$dest"
   local rc=$?
   set -e
 
