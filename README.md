@@ -118,6 +118,14 @@ bash takeout-mover.sh <dest> [source, default ~/Downloads] [pattern, default "ta
 
 Log is written to `~/.takeout-mover.log`.
 
+### download-qwen4-uncensored.sh
+Downloads the AtomicChat Qwen4-35B-A3B Uncensored GGUF (default quant `AD-IQ4_XS`, plus the `mmproj-*` vision files) from Hugging Face into `/mnt/cfb6cbe3-9833-4d8e-81c6-0cee69576cac/scripts`. Needs the `hf` CLI (`pipx install huggingface_hub`).
+
+**Usage:**
+```bash
+bash download-qwen4-uncensored.sh
+```
+
 ---
 
 More scripts coming soon for various Linux Mint setups.
