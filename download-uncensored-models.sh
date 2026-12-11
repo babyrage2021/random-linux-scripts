@@ -2,7 +2,7 @@
 #
 # download-uncensored-models.sh
 # Download GGUF (and some full-weight) uncensored models from the lists
-# (0x0SojalSec + MiaAI_lab) plus related 8 GB-friendly ones.
+# (0x0SojalSec + MiaAI_lab + ISTA-DASLab) plus related 8 GB-friendly ones.
 #
 # Destination: /mnt/cfb6cbe3-9833-4d8e-81c6-0cee69576cac/models
 # (created if it does not exist)
@@ -34,6 +34,7 @@ declare -A MODELS=(
 
   # ---- Too big for 5700 XT (download for the other PC) ----
   ["Qwen4-35B-A3B-Uncensored-Q4"]="bartowski/OpenUncensored_Qwen4-35B-A3B-Uncensored-GGUF|OpenUncensored_Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf|no"
+  ["Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS"]="ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF|Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS*.gguf|no"
   ["Inkling-2-Mini-Uncensored-Q4"]="benthecarman/Inkling-2-Mini-uncensored-GGUF|Inkling-2-Mini-uncensored-Q4_K_M.gguf|no"
   ["Inkling-2-Mini-Uncensored-IQ4"]="benthecarman/Inkling-2-Mini-uncensored-GGUF|Inkling-2-Mini-uncensored-IQ4_XS.gguf|no"
   ["Qwen3.8-27B-abliterated-Q4"]="douyamv/Qwen3.8-27B-abliterated-GGUF|qwen3.8-27b-abliterated-q4_k_m.gguf|no"
