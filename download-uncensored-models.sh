@@ -21,6 +21,7 @@ MODELS_DIR="/mnt/cfb6cbe3-9833-4d8e-81c6-0cee69576cac/models"
 LIST_ONLY=false
 ONLY_MODEL=""
 FORCE=false
+MIN_FREE_GB=50   # stop if less than this much free space remains before a download
 
 # name -> "repo|include-pattern|fits_8gb"
 # fits_8gb = yes means it can run on the RX 5700 XT (8 GB VRAM)
@@ -98,6 +99,11 @@ if $LIST_ONLY; then
   exit 0
 fi
 
+# Return free space in GB on the filesystem containing MODELS_DIR
+free_space_gb() {
+  df -BG --output=avail "$MODELS_DIR" 2>/dev/null | tail -1 | tr -d 'G ' || echo 0
+}
+
 download_one() {
   local name="$1"
   local entry="$2"
@@ -119,6 +125,17 @@ download_one() {
     echo "Already present, skipping. Use --force to re-download."
     echo
     return 0
+  fi
+
+  # Space check
+  local free
+  free=$(free_space_gb)
+  echo "Free space on destination: ${free}G (minimum required: ${MIN_FREE_GB}G)"
+  if [[ "$free" -lt "$MIN_FREE_GB" ]]; then
+    echo "ERROR: Not enough free space to continue."
+    echo "Need at least ${MIN_FREE_GB}G free, have ${free}G."
+    echo "Stopping."
+    exit 1
   fi
 
   set +e
