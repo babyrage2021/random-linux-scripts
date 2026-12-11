@@ -126,6 +126,18 @@ Downloads the AtomicChat Qwen4-35B-A3B Uncensored GGUF (default quant `AD-IQ4_XS
 bash download-qwen4-uncensored.sh
 ```
 
+### download-uncensored-models.sh
+Downloads 8 GB VRAM-friendly GGUF quants of the uncensored models from the 0x0SojalSec list, targeted at an RX 5700 XT running llama.cpp with Vulkan. Skips full weights and huge MoEs.
+
+**Usage:**
+```bash
+bash download-uncensored-models.sh
+bash download-uncensored-models.sh --list
+bash download-uncensored-models.sh --model Inkling-2-Mini-Uncensored-Q4
+```
+
+Needs the Hugging Face CLI (`pip install -U huggingface_hub`). Files go into `/mnt/cfb6cbe3-9833-4d8e-81c6-0cee69576cac/models`.
+
 ---
 
 More scripts coming soon for various Linux Mint setups.
