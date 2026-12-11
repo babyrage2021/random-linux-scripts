@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
 # download-uncensored-models.sh
-# Download GGUF uncensored models from the 0x0SojalSec list
-# plus related 8 GB-friendly ones.
+# Download GGUF (and some full-weight) uncensored models from the lists
+# (0x0SojalSec + MiaAI_lab) plus related 8 GB-friendly ones.
 #
 # Destination: /mnt/cfb6cbe3-9833-4d8e-81c6-0cee69576cac/models
 #
@@ -10,6 +10,7 @@
 #   bash download-uncensored-models.sh
 #   bash download-uncensored-models.sh --list
 #   bash download-uncensored-models.sh --model NAME
+#   bash download-uncensored-models.sh --force
 #
 # Requires: huggingface-cli or hf
 #   pip install -U huggingface_hub
@@ -34,6 +35,12 @@ declare -A MODELS=(
   ["Inkling-2-Mini-Uncensored-Q4"]="benthecarman/Inkling-2-Mini-uncensored-GGUF|Inkling-2-Mini-uncensored-Q4_K_M.gguf|no"
   ["Inkling-2-Mini-Uncensored-IQ4"]="benthecarman/Inkling-2-Mini-uncensored-GGUF|Inkling-2-Mini-uncensored-IQ4_XS.gguf|no"
   ["Qwen3.8-27B-abliterated-Q4"]="douyamv/Qwen3.8-27B-abliterated-GGUF|qwen3.8-27b-abliterated-q4_k_m.gguf|no"
+
+  # ---- From the MiaAI_lab / larger list ----
+  ["Ergo-Uncensored"]="OpenUncensored/Ergo-Uncensored|*.safetensors|no"
+  ["GLM-5.3-Flash-Uncensored"]="orcarouter/GLM-5.3-Flash-Uncensored-GGUF|*.gguf|no"
+  ["DeepSeek-V4.1-Flash-Uncensored"]="AtomicChat/DeepSeek-V4.1-Flash-1017-Uncensored-GGUF|*.gguf|no"
+  ["Qwen3.8-Flash-Next-Uncensored"]="axi0mX/Qwen3.8-Flash-Next-Uncensored-GGUF|*.gguf|no"
 )
 
 while [[ $# -gt 0 ]]; do
@@ -107,8 +114,8 @@ download_one() {
 
   mkdir -p "$dest"
 
-  # Skip if the expected .gguf already exists (unless --force)
-  if [[ -f "$dest/$pattern" ]] && ! $FORCE; then
+  # Skip if something matching the pattern already exists (unless --force)
+  if ! $FORCE && find "$dest" -name "$pattern" -type f 2>/dev/null | head -1 | grep -q .; then
     echo "Already present, skipping. Use --force to re-download."
     echo
     return 0
@@ -129,8 +136,8 @@ download_one() {
   fi
 
   # quick check that something landed
-  if ! find "$dest" -name "*.gguf" -type f | head -1 | grep -q .; then
-    echo "WARNING: no .gguf found after download for $name"
+  if ! find "$dest" -type f \( -name "*.gguf" -o -name "*.safetensors" \) | head -1 | grep -q .; then
+    echo "WARNING: no model files found after download for $name"
     return 1
   fi
 
