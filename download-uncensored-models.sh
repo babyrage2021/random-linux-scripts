@@ -36,6 +36,7 @@ declare -A MODELS=(
   ["Qwen4-35B-A3B-Uncensored-Q4"]="bartowski/OpenUncensored_Qwen4-35B-A3B-Uncensored-GGUF|OpenUncensored_Qwen4-35B-A3B-Uncensored-Q4_K_M.gguf|no"
   ["Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS"]="ISTA-DASLab/Qwen4-35B-A3B-GSQ-RCO-GGUF|Qwen4-35B-A3B-GSQ-RCO-IQ3_XXS*.gguf|no"
   ["Qwen4-35B-A3B-Unsloth-UD-IQ4_XS"]="unsloth/Qwen4-35B-A3B-GGUF|*UD-IQ4_XS*.gguf|no"
+  ["DeepSeek-V4.1-Flash-1214-Unsloth-UD-IQ1_S"]="unsloth/DeepSeek-V4.1-Flash-1214-GGUF|*UD-IQ1_S*.gguf|no"
   ["Inkling-2-Mini-Uncensored-Q4"]="benthecarman/Inkling-2-Mini-uncensored-GGUF|Inkling-2-Mini-uncensored-Q4_K_M.gguf|no"
   ["Inkling-2-Mini-Uncensored-IQ4"]="benthecarman/Inkling-2-Mini-uncensored-GGUF|Inkling-2-Mini-uncensored-IQ4_XS.gguf|no"
   ["Qwen3.8-27B-abliterated-Q4"]="douyamv/Qwen3.8-27B-abliterated-GGUF|qwen3.8-27b-abliterated-q4_k_m.gguf|no"
